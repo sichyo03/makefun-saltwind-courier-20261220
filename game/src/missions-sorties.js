@@ -1,150 +1,159 @@
-'use strict';
-/* Saltwind Courier — the nine sorties, three aircraft, and the archipelago.
-   Every ring is fuel. Every landing banks your score. A crash loses the sortie. */
-window.SW = window.SW || {};
-(function (SW) {
+// missions-sorties.js — 12 sorties, 58 mail rings, 3 aircraft, grading.
+// Every sortie has a different goal: threading, cargo drops, a low rescue
+// pass, a canyon run, a night landing, a storm crosswind final, and more.
+(function () {
+  'use strict';
+  var KL = window.KL;
 
-  /* Three mail planes. Stats are real: they drive the flight model. */
-  SW.AIRCRAFT = [
-    { id: 'kestrel', name: 'KESTREL', role: 'balanced courier',
-      maxSpeedKt: 178, agility: 1.0, fuelTank: 100, burnRate: 1.0, stallKt: 62,
-      body: '#1f8a8c', wing: '#f2e3c2', accent: '#e4572e', spanPx: 356, tail: 'twin' },
-    { id: 'dart', name: 'DART', role: 'fast + thirsty',
-      maxSpeedKt: 212, agility: 1.35, fuelTank: 78, burnRate: 1.45, stallKt: 71,
-      body: '#c73e2e', wing: '#f6f0e2', accent: '#20304f', spanPx: 308, tail: 'single' },
-    { id: 'mule', name: 'MULE', role: 'slow + frugal',
-      maxSpeedKt: 146, agility: 0.78, fuelTank: 132, burnRate: 0.68, stallKt: 54,
-      body: '#e0a51f', wing: '#2e5e4e', accent: '#7a3b1d', spanPx: 398, tail: 'twin' }
+  KL.AIRCRAFT = [
+    {
+      id: 'k2', name: 'K-2 KESTREL', role: 'All-round mail plane',
+      maxKt: 148, cruiseKt: 118, stallKt: 54, tank: 100, agility: 1.0,
+      bars: { speed: 0.62, tank: 0.66, agility: 0.68 },
+      note: 'Forgiving stall, honest tank. The line\'s workhorse.'
+    },
+    {
+      id: 's9', name: 'S-9 SWIFT', role: 'Fast courier, thirsty',
+      maxKt: 178, cruiseKt: 142, stallKt: 63, tank: 68, agility: 1.38,
+      bars: { speed: 0.95, tank: 0.38, agility: 0.96 },
+      note: 'Clean rings at speed pay double — if the tank lasts.'
+    },
+    {
+      id: 'h4', name: 'H-4 HAULER', role: 'Heavy cargo lifter',
+      maxKt: 122, cruiseKt: 98, stallKt: 47, tank: 150, agility: 0.72,
+      bars: { speed: 0.4, tank: 1.0, agility: 0.42 },
+      note: 'Slow, stable, sips fuel. Built for storm finals.'
+    }
   ];
 
-  /* Nine sorties, 45 rings in total, four verbs: rings, cargo, rescue, storm. */
-  SW.SORTIES = [
-    { n: 1, name: 'First Post',      verb: 'rings',  rings: 9, windKt: 4,  windFrom: 270,
-      fuel: 62, par: 1500, brief: 'Nine dusk rings up the home coast. Land to bank.' },
-    { n: 2, name: 'Harbour Lights',  verb: 'rings',  rings: 6, windKt: 8,  windFrom: 240,
-      fuel: 58, par: 1100, brief: 'Six rings over the lit village. Mind the crosswind.' },
-    { n: 3, name: 'Medicine Drop',   verb: 'cargo',  rings: 5, windKt: 10, windFrom: 300,
-      fuel: 60, par: 1300, brief: 'Thread five rings, then drop the crate on the beach target.' },
-    { n: 4, name: 'Lighthouse Run',  verb: 'rescue', rings: 5, windKt: 12, windFrom: 200,
-      fuel: 56, par: 1250, brief: 'Five rings, then a low slow pass by the lighthouse keeper.' },
-    { n: 5, name: 'Volcano Circuit', verb: 'rings',  rings: 4, windKt: 14, windFrom: 320,
-      fuel: 54, par: 1000, brief: 'Four high rings around the smoking cone. Thin air, fat bonus.' },
-    { n: 6, name: 'Ferry Post',      verb: 'cargo',  rings: 4, windKt: 16, windFrom: 250,
-      fuel: 58, par: 1150, brief: 'Four rings and a crate for the ferry dock. Wind pushes the chute.' },
-    { n: 7, name: 'Night Boat',      verb: 'rescue', rings: 4, windKt: 15, windFrom: 180,
-      fuel: 52, par: 1100, brief: 'Four rings, then find the boat flare and pass low and slow.' },
-    { n: 8, name: 'Squall Line',     verb: 'rings',  rings: 4, windKt: 22, windFrom: 290,
-      fuel: 55, par: 1050, brief: 'Four rings through the squall. Push for fuel or land and bank?' },
-    { n: 9, name: 'Storm Final',     verb: 'storm',  rings: 4, windKt: 28, windFrom: 265,
-      fuel: 60, par: 1400, brief: 'Rain, a hard crosswind, four rings, one precision landing.' }
+  // rings: [x, z, altitude] centres. Counts sum to 58 across the board.
+  KL.SORTIES = [
+    {
+      name: 'Dawn Mail Run', type: 'rings', night: 0.05, windKt: 6, windFrom: 270,
+      goal: 'Thread 3 rings up the coast, then land to bank',
+      brief: 'First light, calm air. Learn the line: every ring is +6 fuel.',
+      start: { x: -150, z: -1500, y: 250, heading: 352, speedKt: 112, fuel: 72 },
+      rings: [[-520, -350, 255], [-880, 480, 275], [-640, 1350, 250]],
+      par: 620
+    },
+    {
+      name: 'Lighthouse Circuit', type: 'rings', night: 0.22, windKt: 9, windFrom: 250,
+      goal: 'Round the lighthouse through 4 rings',
+      brief: 'Keep the beam on your left. Clean rings at 90–140 kt pay ×2.',
+      start: { x: -200, z: -1600, y: 240, heading: 340, speedKt: 114, fuel: 70 },
+      rings: [[-820, -700, 230], [-1180, 180, 255], [-860, 1050, 235], [-260, 620, 210]],
+      par: 820
+    },
+    {
+      name: 'Village Post', type: 'rings', night: 0.3, windKt: 8, windFrom: 300,
+      goal: 'Low over the lit cottages: 4 rings, gentle hands',
+      brief: 'The village watches from below. Low and slow near the roofs.',
+      start: { x: 350, z: -2100, y: 300, heading: 335, speedKt: 108, fuel: 68 },
+      rings: [[-420, -1500, 185], [-680, -950, 175], [-260, -480, 195], [260, 250, 225]],
+      par: 830
+    },
+    {
+      name: 'Cargo Drop: Kestrel Cove', type: 'drop', night: 0.35, windKt: 11, windFrom: 265,
+      goal: '5 rings, then SPACE to drop the crate on the flare',
+      brief: 'Medicine for the cove. Lead the target — the crate drifts with wind.',
+      start: { x: 250, z: -1900, y: 330, heading: 345, speedKt: 116, fuel: 78 },
+      rings: [[-300, -1150, 300], [-760, -500, 285], [-980, 250, 270], [-760, 950, 255], [-420, 1500, 240]],
+      target: { x: -560, z: 1980, r: 95, label: 'DROP ZONE' },
+      par: 1250
+    },
+    {
+      name: 'Low Rescue Pass', type: 'rescue', night: 0.45, windKt: 13, windFrom: 280,
+      goal: 'Descend through 4 rings to a low pass over the flare',
+      brief: 'A boat is on the rocks. Get low, get slow, mark the spot.',
+      start: { x: 100, z: -1700, y: 380, heading: 338, speedKt: 118, fuel: 74 },
+      rings: [[-480, -800, 320], [-900, -60, 240], [-1120, 700, 150], [-1180, 1280, 92]],
+      target: { x: -1240, z: 1680, r: 110, label: 'RESCUE MARK' },
+      par: 1050
+    },
+    {
+      name: 'Canyon Run', type: 'rings', night: 0.4, windKt: 10, windFrom: 90,
+      goal: '5 rings threading the north-east canyon',
+      brief: 'Walls both sides, river below. Bank early, throttle is life.',
+      start: { x: 500, z: -600, y: 430, heading: 38, speedKt: 122, fuel: 82 },
+      rings: [[1250, 650, 430], [1750, 1150, 450], [2250, 1600, 475], [2750, 2000, 505], [3250, 2380, 545]],
+      par: 1180
+    },
+    {
+      name: 'Mountain Pass', type: 'rings', night: 0.5, windKt: 15, windFrom: 320,
+      goal: 'Climb 5 rings over the snow saddle — watch your energy',
+      brief: 'Thin air, big peaks. Climbing bleeds speed; dive to buy it back.',
+      start: { x: 300, z: -900, y: 420, heading: 25, speedKt: 126, fuel: 88 },
+      rings: [[1100, 150, 560], [1750, 950, 700], [2050, 1750, 820], [1500, 2550, 760], [650, 3050, 620]],
+      par: 1220
+    },
+    {
+      name: 'Coastal Sprint', type: 'rings', night: 0.28, windKt: 12, windFrom: 240,
+      goal: '6 low rings at speed along the surf line',
+      brief: 'Flat out over the glitter. Clean and fast is where the money is.',
+      start: { x: -350, z: -2600, y: 170, heading: 355, speedKt: 138, fuel: 76 },
+      rings: [[-760, -1800, 150], [-980, -1000, 140], [-1080, -200, 145], [-1020, 650, 150], [-820, 1450, 160], [-480, 2150, 190]],
+      par: 1450
+    },
+    {
+      name: 'Heavy Haul', type: 'drop', night: 0.55, windKt: 14, windFrom: 290,
+      goal: '4 rings and a heavy drop — fuel is tight, plan it',
+      brief: 'The Hauler earns its keep here. Every ring is +6 fuel; take them all.',
+      start: { x: 450, z: -2200, y: 360, heading: 330, speedKt: 104, fuel: 58 },
+      rings: [[-150, -1400, 330], [-700, -700, 310], [-950, 150, 295], [-700, 1000, 280]],
+      target: { x: -480, z: 1620, r: 90, label: 'HEAVY DROP' },
+      par: 1100
+    },
+    {
+      name: 'Night Landing', type: 'night', night: 0.92, windKt: 8, windFrom: 270,
+      goal: '6 rings in the dark, then land on the lights',
+      brief: 'Village windows, runway edge lights, PAPI. Trust the instruments.',
+      start: { x: -250, z: -2300, y: 420, heading: 350, speedKt: 112, fuel: 84 },
+      rings: [[-700, -1400, 380], [-1000, -500, 350], [-900, 500, 330], [-450, 1250, 310], [150, 1500, 300], [420, 700, 280]],
+      par: 1400
+    },
+    {
+      name: 'Storm Crosswind Final', type: 'storm', night: 0.62, windKt: 24, windFrom: 262,
+      goal: '6 rings in a gale, then a crosswind landing',
+      brief: '24 kt across the strip. Crab into it, kick straight at the flare.',
+      start: { x: 600, z: -2400, y: 460, heading: 332, speedKt: 124, fuel: 90 },
+      rings: [[-100, -1600, 420], [-750, -900, 390], [-1050, -50, 360], [-850, 800, 335], [-300, 1450, 315], [300, 1100, 295]],
+      par: 1500
+    },
+    {
+      name: 'Grand Dusk Tour', type: 'drop', night: 0.48, windKt: 16, windFrom: 275,
+      goal: '6 rings, one drop, one landing — the whole line',
+      brief: 'Coast, canyon mouth, village, home. Bank it all or push for glory.',
+      start: { x: 200, z: -2500, y: 400, heading: 345, speedKt: 120, fuel: 92 },
+      rings: [[-600, -1650, 360], [-1050, -750, 340], [-1100, 250, 330], [-700, 1150, 360], [250, 1650, 430], [1050, 1150, 470]],
+      target: { x: 1500, z: 700, r: 95, label: 'FINAL DROP' },
+      par: 1750
+    }
   ];
 
-  SW.TOTAL_RINGS = SW.SORTIES.reduce(function (sum, s) { return sum + s.rings; }, 0);
+  KL.totalRings = KL.SORTIES.reduce(function (sum, s) { return sum + s.rings.length; }, 0); // 58
 
-  /* The archipelago in world feet. x east, z north, alt up. Home runway runs
-     north from the south shore; two island strips also accept a banking landing. */
-  SW.ISLANDS = [
-    { name: 'Home Isle',   x: -1900, z: 3000,  r: 3600, h: 460, seed: 11 },
-    { name: 'Village Isle', x: -5200, z: 7600, r: 2600, h: 640, seed: 23 },
-    { name: 'Lighthouse Point', x: 4300, z: 9200, r: 1900, h: 300, seed: 37 },
-    { name: 'Volcano Isle', x: 6200, z: 15600, r: 3400, h: 1650, seed: 41, volcano: true },
-    { name: 'Ferry Isle',  x: -4600, z: 14200, r: 2300, h: 420, seed: 53 },
-    { name: 'North Cay',   x: 600,   z: 19600, r: 2100, h: 380, seed: 67 }
-  ];
-
-  SW.RUNWAYS = [
-    { name: 'HOME STRIP', x: 0,     z0: -400,  z1: 7300,  halfWidth: 120 },
-    { name: 'FERRY STRIP', x: -4600, z0: 12600, z1: 15600, halfWidth: 105 },
-    { name: 'NORTH STRIP', x: 600,   z0: 18300, z1: 20900, halfWidth: 105 }
-  ];
-
-  SW.VILLAGE = { x: -4700, z: 7200 };
-  SW.LIGHTHOUSE = { x: 4050, z: 9050, heightFt: 260 };
-  SW.BOAT = { x: 2600, z: 12400 };
-  SW.CARGO_TARGETS = {
-    3: { x: -3950, z: 8100, label: 'BEACH TARGET' },
-    6: { x: -4250, z: 13350, label: 'FERRY DOCK' }
+  // Build live ring objects with route headings for one sortie.
+  KL.buildRings = function (sortie) {
+    var prev = { x: sortie.start.x, z: sortie.start.z };
+    return sortie.rings.map(function (r) {
+      var heading = Math.atan2(r[0] - prev.x, r[1] - prev.z);
+      prev = { x: r[0], z: r[1] };
+      return { x: r[0], y: r[2], z: r[1], r: 34, heading: heading, done: false };
+    });
   };
 
-  /* Deterministic coastline wobble so every visit sees the same islands. */
-  function coastRadius(island, angle) {
-    var s = island.seed;
-    var w = 1
-      + 0.16 * Math.sin(angle * 3 + s)
-      + 0.11 * Math.sin(angle * 5 + s * 1.7)
-      + 0.07 * Math.sin(angle * 8 + s * 0.6);
-    return island.r * w;
-  }
-  SW.coastRadius = coastRadius;
+  // Landing grade from touchdown numbers. S is a greaser on the centreline.
+  KL.gradeLanding = function (fpm, centrelineM, fuelLeftPct) {
+    var score = 100 - Math.max(0, fpm - 60) * 0.16 - centrelineM * 2.4 + Math.min(12, fuelLeftPct * 0.18);
+    var grade = score >= 92 ? 'S' : score >= 78 ? 'A' : score >= 60 ? 'B' : 'C';
+    var bonus = grade === 'S' ? 600 : grade === 'A' ? 420 : grade === 'B' ? 260 : 120;
+    return { grade: grade, bonus: bonus, quality: Math.round(KL.clamp(score, 0, 110)) };
+  };
 
-  function islandOutline(island, scale) {
-    var pts = [];
-    for (var i = 0; i < 42; i++) {
-      var a = (i / 42) * Math.PI * 2;
-      var r = coastRadius(island, a) * (scale || 1);
-      pts.push({ x: island.x + Math.cos(a) * r, z: island.z + Math.sin(a) * r, alt: 0 });
-    }
-    return pts;
-  }
-  SW.islandOutline = islandOutline;
-
-  /* Smooth cone height per island; the runway corridor is flattened. */
-  function terrainHeightAt(x, z) {
-    var best = 0;
-    for (var i = 0; i < SW.ISLANDS.length; i++) {
-      var isl = SW.ISLANDS[i];
-      var dx = x - isl.x, dz = z - isl.z;
-      var d = Math.sqrt(dx * dx + dz * dz);
-      var r = coastRadius(isl, Math.atan2(dz, dx));
-      if (d < r) {
-        var t = 1 - d / r;
-        var h = isl.h * t * t * (3 - 2 * t);
-        if (h > best) best = h;
-      }
-    }
-    for (var j = 0; j < SW.RUNWAYS.length; j++) {
-      var rw = SW.RUNWAYS[j];
-      if (Math.abs(x - rw.x) < rw.halfWidth + 260 && z > rw.z0 - 300 && z < rw.z1 + 300) {
-        best = Math.min(best, 6);
-      }
-    }
-    return best;
-  }
-  SW.terrainHeightAt = terrainHeightAt;
-
-  function runwayAt(x, z) {
-    for (var i = 0; i < SW.RUNWAYS.length; i++) {
-      var rw = SW.RUNWAYS[i];
-      if (Math.abs(x - rw.x) <= rw.halfWidth && z >= rw.z0 && z <= rw.z1) return rw;
-    }
-    return null;
-  }
-  SW.runwayAt = runwayAt;
-
-  /* Ring course for a sortie: a climbing weave north through the islands,
-     curving back toward a strip so landing to bank is always a real choice. */
-  function buildRingCourse(sortie) {
-    var rings = [];
-    var spacing = sortie.n === 1 ? 1150 : 1750;
-    for (var i = 0; i < sortie.rings; i++) {
-      var z = 2400 + i * spacing;
-      var weave = Math.sin(i * 0.95 + sortie.n * 0.7) * 820;
-      var alt = 620 + (i % 3) * 260 + (sortie.verb === 'storm' ? -120 : 0);
-      if (sortie.n === 5) alt = 1500 + (i % 2) * 420; /* volcano circuit flies high */
-      rings.push({ x: weave, z: z, alt: alt, radius: 205, done: false, missed: false });
-    }
-    return rings;
-  }
-  SW.buildRingCourse = buildRingCourse;
-
-  function sortieObjectiveText(sortie, state) {
-    if (state.phase === 'rings') {
-      return 'RING ' + (state.ringIndex + 1) + '/' + sortie.rings + '  +6 FUEL';
-    }
-    if (state.phase === 'cargo') return 'DROP THE CRATE ON THE TARGET  [SPACE]';
-    if (state.phase === 'rescue') return 'LOW + SLOW PAST THE MARKER';
-    return 'LAND TO BANK ' + state.sortieScore + ' PTS';
-  }
-  SW.sortieObjectiveText = sortieObjectiveText;
-
-})(window.SW);
+  KL.starsFor = function (score, par) {
+    if (score >= par) return 3;
+    if (score >= par * 0.68) return 2;
+    if (score >= par * 0.4) return 1;
+    return 0;
+  };
+})();

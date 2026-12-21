@@ -3,31 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<title>SALTWIND COURIER — dusk archipelago mail plane</title>
+<title>KESTREL LINE — mail-plane flight</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #10182e; height: 100%; overflow: hidden; }
-  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-           background: radial-gradient(120% 120% at 50% 30%, #1d2a4d 0%, #0b1122 70%); }
-  #game-canvas { width: min(100vw, 160vh); height: min(100vh, 62.5vw); display: block;
-                 box-shadow: 0 18px 70px rgba(0,0,0,.65); cursor: crosshair; background: #16213f; }
+  html,body{margin:0;padding:0;background:#14101f;height:100%;overflow:hidden}
+  #wrap{display:flex;align-items:center;justify-content:center;height:100vh;background:radial-gradient(1200px 700px at 50% 40%,#2a2140,#14101f)}
+  canvas{width:100vw;height:100vh;display:block;background:#1b1630}
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="game-canvas" width="1280" height="800"
-          aria-label="Saltwind Courier flight game. W and S throttle, A and D bank, arrow keys pitch, C toggles cockpit camera, F toggles flaps, Space drops cargo."></canvas>
-</div>
+<div id="wrap"><canvas id="game" width="1280" height="720"></canvas></div>
+<script src="src/world-terrain.js"></script>
+<script src="src/renderer-3d.js"></script>
+<script src="src/aircraft-model.js"></script>
 <script src="src/missions-sorties.js"></script>
 <script src="src/flight-model.js"></script>
-<script src="src/perspective-terrain.js"></script>
-<script src="src/aircraft-render.js"></script>
 <script src="src/hud-instruments.js"></script>
-<script src="src/cockpit-view.js"></script>
-<script src="src/landing-grader.js"></script>
 <script src="src/audio-synth.js"></script>
 <script src="src/input-controls.js"></script>
-<script src="src/screenshot-scenes.js"></script>
-<script src="src/game-loop.js"></script>
+<script src="src/main-game.js"></script>
 </body>
 </html>

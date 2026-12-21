@@ -1,71 +1,37 @@
-'use strict';
-/* Saltwind Courier — keyboard and mouse: W/S throttle, A/D bank,
-   arrows pitch, mouse steers, Space drops cargo, P pause, H help, M mute. */
-window.SW = window.SW || {};
-(function (SW) {
+// input-controls.js — keyboard flight controls, no conflicting bindings.
+// Roll: A/D or Left/Right · Pitch: Up climb / Down descend
+// Throttle: W/S (Shift/Ctrl also work) · F flaps · C camera · Space drop
+// Enter next/confirm · Esc sortie board · P pause · H help
+(function () {
+  'use strict';
+  var KL = window.KL;
+  var down = {};
+  var pressed = {};
 
-  var keys = {};
-  var mouse = { x: 640, y: 400, active: false, down: false, clicked: false };
+  window.addEventListener('keydown', function (e) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+    if (!down[e.code]) pressed[e.code] = true;
+    down[e.code] = true;
+    if (KL.Audio) KL.Audio.unlock();
+  });
+  window.addEventListener('keyup', function (e) { down[e.code] = false; });
+  window.addEventListener('pointerdown', function () { if (KL.Audio) KL.Audio.unlock(); });
 
-  function installInputControls(canvas, onKeyTap) {
-    window.addEventListener('keydown', function (e) {
-      var k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
-      if (!keys[k] && onKeyTap) onKeyTap(k, e);
-      keys[k] = true;
-      SW.startAudioOnGesture();
-    });
-    window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
-    window.addEventListener('blur', function () { keys = {}; mouse.active = false; });
-
-    function toGameCoords(e) {
-      var rect = canvas.getBoundingClientRect();
-      return { x: (e.clientX - rect.left) / rect.width * 1280,
-               y: (e.clientY - rect.top) / rect.height * 800 };
-    }
-    canvas.addEventListener('mousemove', function (e) {
-      var p = toGameCoords(e);
-      mouse.x = p.x; mouse.y = p.y; mouse.active = true;
-    });
-    canvas.addEventListener('mousedown', function (e) {
-      var p = toGameCoords(e);
-      mouse.x = p.x; mouse.y = p.y; mouse.down = true; mouse.clicked = true;
-      SW.startAudioOnGesture();
-    });
-    window.addEventListener('mouseup', function () { mouse.down = false; });
-    canvas.addEventListener('mouseleave', function () { mouse.active = false; });
-  }
-  SW.installInputControls = installInputControls;
-
-  /* Axes in -1..1. Keyboard wins; otherwise the mouse position steers:
-     right of centre banks right, above centre climbs. */
-  function readFlightInput() {
-    var bank = 0, pitch = 0;
-    if (keys['a'] || keys['arrowleft']) bank -= 1;
-    if (keys['d'] || keys['arrowright']) bank += 1;
-    if (keys['arrowup']) pitch += 1;
-    if (keys['arrowdown']) pitch -= 1;
-    if (bank === 0 && mouse.active && mouse.down) {
-      bank = SW.clamp((mouse.x - 640) / 330, -1, 1);
-    }
-    if (pitch === 0 && mouse.active && mouse.down) {
-      pitch = SW.clamp((400 - mouse.y) / 260, -1, 1);
-    }
-    return {
-      bankAxis: bank, pitchAxis: pitch,
-      throttleUp: !!keys['w'], throttleDown: !!keys['s'],
-      dropCargo: !!keys[' ']
-    };
-  }
-  SW.readFlightInput = readFlightInput;
-
-  function consumeMouseClick() {
-    if (!mouse.clicked) return null;
-    mouse.clicked = false;
-    return { x: mouse.x, y: mouse.y };
-  }
-  SW.consumeMouseClick = consumeMouseClick;
-  SW.mousePosition = function () { return mouse; };
-  SW.keyHeld = function (k) { return !!keys[k]; };
-
-})(window.SW);
+  KL.Input = {
+    read: function () {
+      var roll = 0, pitch = 0, throttleDelta = 0;
+      if (down.KeyA || down.ArrowLeft) roll -= 1;
+      if (down.KeyD || down.ArrowRight) roll += 1;
+      if (down.ArrowUp) pitch += 1;    // pull back is inverted on a stick;
+      if (down.ArrowDown) pitch -= 1;  // arrows here read as climb/descend
+      if (down.KeyW || down.ShiftLeft || down.ShiftRight) throttleDelta += 0.55;
+      if (down.KeyS || down.ControlLeft || down.ControlRight) throttleDelta -= 0.55;
+      return { roll: roll, pitch: pitch, throttleDelta: throttleDelta };
+    },
+    wasPressed: function (code) {
+      if (pressed[code]) { pressed[code] = false; return true; }
+      return false;
+    },
+    clearPressed: function () { pressed = {}; }
+  };
+})();
